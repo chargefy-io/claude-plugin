@@ -72,4 +72,4 @@ gera aviso, e a chave nunca é impressa por inteiro.
 - [Sandbox](https://docs.chargefy.io/api-reference/sandbox)
 - [Referência da API](https://docs.chargefy.io/api-reference/introduction)
 
-Suporte: suporte@chargefy.io
+Suporte: contato@chargefy.io

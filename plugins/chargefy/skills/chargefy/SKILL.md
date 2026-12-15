@@ -71,7 +71,7 @@ of different organizations; do not reuse IDs across accounts.
 Read about [products and prices](https://docs.chargefy.io/products-prices-discounts/manage-products-and-prices),
 [customers](https://docs.chargefy.io/payments/customers),
 [payments and charges](https://docs.chargefy.io/payments/payments-vs-charges), and
-[payments and transactions](https://docs.chargefy.io/payments/payments-vs-transactions)
+[payments and transactions](https://docs.chargefy.io/payments/payments-vs-charges)
 for each resource's boundaries.
 
 ## Choose the model
@@ -111,9 +111,6 @@ do not guarantee the same names in inputs.
 curl "https://api.chargefy.io/v1/customers?limit=1" \
   -H "Authorization: Bearer $CHARGEFY_API_KEY"
 ```
-
-`X-Chargefy-Api-Key` is an alternative when a proxy already reserves
-`Authorization` (if both are sent, `X-Chargefy-Api-Key` takes precedence).
 
 | Prefix     | Meaning         | Where it may appear |
 | ---------- | --------------- | ------------------- |
@@ -164,11 +161,33 @@ even though its response did not return.
 
 Each API key has per-minute quotas: 120 reads, 120 writes and 40 calls in any
 10 seconds (platform keys with the `Organization` header: 1,800, 720 and 450).
-A call over the quota returns `429 rate_limit_exceeded` with `Retry-After` and
-is not processed. Wait for a Pix or any asynchronous payment
-through webhooks instead of polling, and sync by date range with list endpoints
+The same `GET` (same path and filters, in any order, and same `Organization`)
+is accepted 12 times per minute; the thirteenth returns 429 with
+`identical read requests` in the message. A call over the quota returns
+`429 rate_limit_exceeded` with `Retry-After` and is not processed. Wait for a Pix or any asynchronous payment
+through webhooks and use the complete public object in `data.object` to update
+your local state. The 12-read quota is a protective ceiling. Use targeted reads
+for recovery or reconciliation, account for duplicate and out-of-order events,
+and sync by date range with list endpoints
 (`created_at[gte]`, `limit=100`, `starting_after`) instead of fetching item by
 item. See [rate limits](https://docs.chargefy.io/api-reference/rate-limits).
+
+Slow writes need the opposite: run several at once to approach the quota.
+Issuing a boleto takes about 5 seconds, so 1,800 boletos issued one at a time
+take over 3 hours. Each one-off invoice boleto costs two writes
+(`POST /v1/invoices` and `POST /v1/invoices/{id}/issue_boleto`), which caps an
+organization key at 60 boletos per minute; about 7 concurrent issuances reach
+that cap and finish 1,800 in roughly 30 minutes, well inside the 10-second
+quota. Send one `Idempotency-Key` per issuance, back off on `429`, and read the
+PDF and the boleto number from `next_action.boleto_display_details` in the
+issuance response instead of fetching the invoice, customer, or payment intent
+around each boleto. Update the customer only when its data changed: a third
+write per boleto lowers the cap to 40 per minute. Send buyers the `pdf` or
+`hosted_voucher_url` link instead of downloading files server-side: each IP
+renders at most 10 new boleto documents per minute (`429` with no body and no
+`Retry-After`), so 1,800 server-side PDF downloads take 3 hours however many
+run at once. See
+[boletos in volume](https://docs.chargefy.io/payments/boleto#emitir-boletos-em-volume).
 
 ### Idempotency
 
@@ -181,6 +200,7 @@ is always optional and has no body equivalent.
 - It expires 24 hours after the operation completes. Maximum length is 255 characters.
 - Same key with a different body → `400 idempotency_key_reused`. Previous request still running → `409 idempotency_key_in_progress`.
 - `5xx`, `409`, `425`, and `429` do not become final results: the key remains usable and a retry executes again.
+- `POST /v1/payment-intents` binds the key to the payment it created. A retry while the original still runs gets `200` with that payment as it stands (possibly `processing`, without `next_action`); a retry after a `5xx` or a lost response resumes the same payment. One order, one payment: derive the key from the order and never change it between attempts.
 
 Use a unique value per logical operation, including the resource and action; for
 example, `order-8f4c2a-create-checkout`. During imports, also map local IDs to
@@ -208,7 +228,10 @@ is BRL 3.99 while `fee_rate: 399` is 3.99%.
 
 Convert once at the input boundary and keep integers afterward; floating-point
 money calculations introduce cent discrepancies. Currency codes use lowercase
-ISO 4217 values.
+ISO 4217 values. The only accepted currency today is `brl` (`BRL` is read as
+`brl`); any other code returns `400 unsupported_currency` with the field in
+`param`. Where `currency` is optional, omitting it uses the organization's
+`default_currency`.
 
 ### Dates
 
@@ -293,7 +316,7 @@ load the entire documentation for a narrow task.
 | Create a subscription, trial, or annual plan paid in installments                   | [Subscriptions](https://docs.chargefy.io/payments/create-subscriptions), [trial](https://docs.chargefy.io/payments/subscription-trial), and [installment subscriptions](https://docs.chargefy.io/payments/sell-subscriptions-in-installments).                                                                                                                                                                                               |
 | Change a plan, items, or quantity with proration                                    | [Updates](https://docs.chargefy.io/payments/update-subscriptions-with-proration), [items](https://docs.chargefy.io/api-reference/subscription-items/create), and [invoice preview](https://docs.chargefy.io/api-reference/invoice-previews/create). A preview does not change the subscription.                                                                                                                                              |
 | Schedule phases or charge for usage                                                 | [Schedules](https://docs.chargefy.io/api-reference/subscription-schedules/create) and [usage records](https://docs.chargefy.io/api-reference/subscription-item-usage-records/create).                                                                                                                                                                                                                                                        |
-| Activate an incomplete subscription, recover overdue payments, or end the agreement | [Pending first payment](https://docs.chargefy.io/payments/activate-incomplete-subscriptions), [recovery](https://docs.chargefy.io/payments/revenue-recovery), [update](https://docs.chargefy.io/api-reference/subscriptions/update), [cancellation](https://docs.chargefy.io/api-reference/subscriptions/delete), and [resume](https://docs.chargefy.io/api-reference/subscriptions/resume). Check statuses and effects on the next payment. |
+| Activate an incomplete subscription, recover overdue payments, or end the agreement | [Pending first payment](https://docs.chargefy.io/payments/create-subscriptions-without-checkout#se-a-primeira-cobrança-falhar), [recovery](https://docs.chargefy.io/payments/revenue-recovery), [update](https://docs.chargefy.io/api-reference/subscriptions/update), [cancellation](https://docs.chargefy.io/api-reference/subscriptions/delete), and [resume](https://docs.chargefy.io/api-reference/subscriptions/resume). Check statuses and effects on the next payment. |
 | Issue, send, pay, or void an invoice                                                | [Invoices](https://docs.chargefy.io/payments/invoices) and [invoices API](https://docs.chargefy.io/api-reference/invoices/object).                                                                                                                                                                                                                                                                                                           |
 | Let customers manage their cards, subscriptions, and invoices                       | [Customer portal](https://docs.chargefy.io/payments/customer-portal) and [portal session](https://docs.chargefy.io/api-reference/customer-portal-sessions/create). The URL is temporary.                                                                                                                                                                                                                                                     |
 | Migrate customers, catalogs, or recurring agreements                                | [Migration](https://docs.chargefy.io/migrate) and [subscription imports](https://docs.chargefy.io/payments/import-subscriptions). Preserve the paid period and next billing date according to the import contract.                                                                                                                                                                                                                           |
@@ -303,9 +326,9 @@ load the entire documentation for a narrow task.
 | Partner request                                                  | References and decision                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Create and operate connected organizations                       | [Platforms](https://docs.chargefy.io/platforms/overview) and [connected organizations](https://docs.chargefy.io/platforms/connected-organizations).                                                                                                                                                                                                                                                                                                                                                                                        |
-| Activate an account, collect documents, and resolve requirements | [Hosted activation](https://docs.chargefy.io/platforms/activate-organization-with-hosted-session), [API activation](https://docs.chargefy.io/platforms/activate-organization-by-api), [rejections](https://docs.chargefy.io/platforms/resolve-activation-rejections), [resubmission](https://docs.chargefy.io/platforms/resubmit-organization-verification), and [files](https://docs.chargefy.io/api-reference/files/create). A `kyc_document` uploaded through the API expires 30 days after upload unless referenced in `verification`. |
+| Activate an account, collect documents, and resolve requirements | [Hosted activation](https://docs.chargefy.io/platforms/activate-organization-with-hosted-session), [API activation](https://docs.chargefy.io/platforms/activate-organization-by-api), [rejections](https://docs.chargefy.io/platforms/resolve-activation-rejections), [resubmission](https://docs.chargefy.io/platforms/resolve-activation-rejections), and [files](https://docs.chargefy.io/api-reference/files/create). A `kyc_document` uploaded through the API expires 30 days after upload unless referenced in `verification`. |
 | Use the platform's brand and domain                              | [Platform branding and domain](https://docs.chargefy.io/platforms/branding-and-custom-domain) and [brand and appearance](https://docs.chargefy.io/payments/brand-and-appearance). The resource's owning organization and branding origin are different concepts. A child's `branding_settings.appearance` is sent complete or `null` to inherit the platform's.                                                                                                                                                                            |
-| Register a bank account or understand balance and settlement     | [Bank accounts](https://docs.chargefy.io/api-reference/payout-accounts/create), [financial model](https://docs.chargefy.io/business-model/introduction), [fees](https://docs.chargefy.io/business-model/fees), and [reconciliation](https://docs.chargefy.io/payments/reconcile-payments). Direct payout-account registration does not work in sandbox; distinguish it from the simulated account created during activation.                                                                                                               |
+| Register a bank account or understand balance and settlement     | [Bank accounts](https://docs.chargefy.io/api-reference/payout-accounts/create), [financial model](https://docs.chargefy.io/business-model/fees), [fees](https://docs.chargefy.io/business-model/fees), and [reconciliation](https://docs.chargefy.io/payments/reconcile-payments). Direct payout-account registration does not work in sandbox; distinguish it from the simulated account created during activation.                                                                                                               |
 | Refund in full/part or respond to a dispute                      | [Refund](https://docs.chargefy.io/payments/refund-payment), [refund contract](https://docs.chargefy.io/api-reference/refunds/create), and [disputes](https://docs.chargefy.io/payments/respond-to-disputes). Check eligibility, deadlines, and final status.                                                                                                                                                                                                                                                                               |
 | Confirm a sale, reconcile, or investigate a failure              | [Order fulfillment](https://docs.chargefy.io/payments/fulfill-orders), [reconciliation](https://docs.chargefy.io/payments/reconcile-payments), [transactions](https://docs.chargefy.io/api-reference/transactions/object), [requests](https://docs.chargefy.io/api-reference/requests/list), and [failure codes](https://docs.chargefy.io/api-reference/charges/failure-codes).                                                                                                                                                            |
 | Receive events and track deliveries                              | [Choose events](https://docs.chargefy.io/integrate/webhooks/events), [delivery](https://docs.chargefy.io/integrate/webhooks/delivery), [endpoints](https://docs.chargefy.io/api-reference/webhook-endpoints/create), and [event catalog](https://docs.chargefy.io/api-reference/events/types).                                                                                                                                                                                                                                             |
@@ -316,7 +339,7 @@ load the entire documentation for a narrow task.
 This skill covers public integrations, not internal dashboard endpoints. If a
 capability has no documented public contract, such as arbitrary splits among
 multiple recipients, early settlement, or antifraud configuration, do not invent
-payloads or import another provider's behavior. State what you found and what
+payloads or assume behavior from another payment API. State what you found and what
 needs confirmation. Distinguish documented capabilities, observed test results,
 and production restrictions.
 

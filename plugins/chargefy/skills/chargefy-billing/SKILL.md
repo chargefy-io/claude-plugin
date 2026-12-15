@@ -18,7 +18,7 @@ Respond to the user in their preferred language.
 4. Track the returned status and events: creation may return `incomplete`, `trialing`, or `active`. Creating a subscription does not prove that a payment occurred.
 
 Guides: [create subscriptions](https://docs.chargefy.io/payments/create-subscriptions),
-[activate incomplete subscriptions](https://docs.chargefy.io/payments/activate-incomplete-subscriptions),
+[activate incomplete subscriptions](https://docs.chargefy.io/payments/create-subscriptions-without-checkout#se-a-primeira-cobrança-falhar),
 and [create through the API](https://docs.chargefy.io/api-reference/subscriptions/create).
 
 ## Trials and product access

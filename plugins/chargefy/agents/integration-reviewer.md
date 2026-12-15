@@ -76,8 +76,8 @@ não é um achado.
 
 - Lógica ramificando em `error.code`, nunca em `error.message`, que muda.
 - `X-Request-Id` registrado junto de status e código — é o que o suporte pede.
-- Valores monetários em inteiro de centavos, sem aritmética de ponto flutuante;
-  sufixo `_amount` (centavos) não confundido com `_rate` (pontos-base).
+- Valores monetários inteiros na menor unidade da moeda (centavos em `brl`), sem aritmética de ponto flutuante;
+  sufixo `_amount` (menor unidade da moeda) não confundido com `_rate` (pontos-base).
 - Paginação por cursor com `starting_after`/`ending_before`, encerrando em
   `has_more: false` e preservando os filtros entre páginas.
 - Ambiente coerente: chave de teste com dados de teste, `livemode` conferido

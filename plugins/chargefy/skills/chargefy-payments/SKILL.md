@@ -213,11 +213,12 @@ export async function POST(req: NextRequest) {
   const body = await req.text(); // raw body; never use req.json() here
   let evt;
   try {
-    evt = wh.verify(body, {
+    wh.verify(body, {
       "webhook-id": req.headers.get("webhook-id")!,
       "webhook-timestamp": req.headers.get("webhook-timestamp")!,
       "webhook-signature": req.headers.get("webhook-signature")!,
     });
+    evt = JSON.parse(body);
   } catch {
     return NextResponse.json({ error: "Invalid signature" }, { status: 401 });
   }
@@ -382,34 +383,11 @@ operational stage that originally produced the error.
 | `4000009000000086` | `card_not_supported`        | no        | The card does not support this type of purchase.               |
 | `4000009000000094` | `currency_not_supported`    | yes       | The card does not support the transaction currency.            |
 | `4000009000000102` | `card_not_activated`        | yes       | The card has not been activated.                               |
-| `4000009000000110` | `authentication_required`   | no        | The transaction requires cardholder authentication.            |
 | `4000009000000128` | `reenter_transaction`       | yes       | The issuer could not process the transaction. Try again.       |
 | `4000009000000136` | `approve_with_id`           | yes       | The payment could not be authorized.                           |
 | `4000009000000144` | `not_permitted`             | yes       | The requested operation is not supported by the card.          |
 | `4000009000000409` | `testmode_decline`          | yes       | A test card triggered a decline.                               |
 | `4000009000000417` | `payment_failed`            | yes       | Payment failed.                                                |
-
-#### Processing error (`processing_error`)
-
-| Card               | `payment_error.code`              | Retryable | Message                                                      |
-| ------------------ | --------------------------------- | --------- | ------------------------------------------------------------ |
-| `4000009000000441` | `authentication_not_available`    | no        | Cardholder authentication is not available for this payment. |
-| `4000009000000342` | `issuer_unavailable`              | yes       | The card issuer could not be reached. Try again.             |
-| `4000009000000359` | `routing_error`                   | yes       | The transaction could not be routed to the issuer.           |
-| `4000009000000367` | `duplicate_transaction`           | yes       | A duplicate transaction was detected.                        |
-| `4000009000000375` | `try_again_later`                 | yes       | The payment could not be processed. Try again later.         |
-| `4000009000000383` | `connection_error`                | yes       | Could not reach the payment provider. Please try again.      |
-| `4000009000000391` | `customer_unavailable`            | yes       | Customer could not be identified for the charge.             |
-| `4000000000000119` | `processing_error`                | yes       | An error occurred while processing the payment. Try again.   |
-| `4000009000000532` | `merchant_not_approved`           | no        | The merchant account is not available for this payment.      |
-| `4000009000000540` | `authorization_expired`           | no        | The authorization expired before capture.                    |
-| `4000009000000557` | `capture_method_not_supported`    | no        | The selected capture method is not supported.                |
-| `4000009000000565` | `charge_already_captured`         | no        | The payment was already captured.                            |
-| `4000009000000573` | `charge_already_refunded`         | no        | The payment was already refunded.                            |
-| `4000009000000581` | `partial_refund_not_supported`    | no        | This payment does not support partial refunds.               |
-| `4000009000000599` | `payment_intent_unexpected_state` | no        | The operation is not allowed in the payment's current state. |
-| `4000009000000607` | `refund_period_expired`           | no        | The refund window for this payment has expired.              |
-| `4000009000000615` | `refund_state_mismatch`           | no        | The refund state could not be reconciled.                    |
 
 #### Invalid data (`invalid`)
 
@@ -436,19 +414,40 @@ operational stage that originally produced the error.
 
 #### Blocking and prevention (`blocked`)
 
-| Card               | `payment_error.code`               | Retryable | Message                                                     |
-| ------------------ | ---------------------------------- | --------- | ----------------------------------------------------------- |
-| `4000009000000243` | `lost_card`                        | no        | The card was reported lost.                                 |
-| `4000009000000250` | `stolen_card`                      | no        | The card was reported stolen.                               |
-| `4000009000000268` | `pickup_card`                      | no        | The card cannot be used (retain card).                      |
-| `4000009000000276` | `restricted_card`                  | no        | The card is restricted.                                     |
-| `4000009000000284` | `fraudulent`                       | no        | The transaction was flagged as suspected fraud.             |
-| `4000009000000292` | `security_violation`               | yes       | The transaction was declined for a security violation.      |
-| `4000009000000300` | `stop_payment_order`               | yes       | A stop payment order applies to this card.                  |
-| `4000009000000318` | `revocation_of_authorization`      | no        | Authorization for this card has been revoked.               |
-| `4000009000000326` | `revocation_of_all_authorizations` | no        | All authorizations for this card have been revoked.         |
-| `4000009000000334` | `transaction_not_allowed`          | no        | The transaction is not allowed.                             |
-| `4000009000000524` | `single_use_card`                  | no        | The card is single-use or not supported for future charges. |
+| Card               | `payment_error.code`               | Retryable | Message                                                                                                    |
+| ------------------ | ---------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------- |
+| `4000009000000243` | `lost_card`                        | no        | The card was reported lost.                                                                                |
+| `4000009000000250` | `stolen_card`                      | no        | The card was reported stolen.                                                                              |
+| `4000009000000268` | `pickup_card`                      | no        | The card cannot be used (retain card).                                                                     |
+| `4000009000000276` | `restricted_card`                  | no        | The card is restricted.                                                                                    |
+| `4000009000000284` | `fraudulent`                       | no        | The transaction was flagged as suspected fraud.                                                            |
+| `4000009000000292` | `security_violation`               | yes       | The transaction was declined for a security violation.                                                     |
+| `4000009000000300` | `stop_payment_order`               | yes       | A stop payment order applies to this card.                                                                 |
+| `4000009000000318` | `revocation_of_authorization`      | no        | Authorization for this card has been revoked.                                                              |
+| `4000009000000326` | `revocation_of_all_authorizations` | no        | All authorizations for this card have been revoked.                                                        |
+| `4000009000000334` | `transaction_not_allowed`          | no        | The transaction is not allowed.                                                                            |
+| `4000009000000524` | `single_use_card`                  | no        | The card could not be validated. Check the number, expiration date and security code, or use another card. |
+
+#### Processing error (`processing_error`)
+
+| Card               | `payment_error.code`              | Retryable | Message                                                      |
+| ------------------ | --------------------------------- | --------- | ------------------------------------------------------------ |
+| `4000009000000342` | `issuer_unavailable`              | yes       | The card issuer could not be reached. Try again.             |
+| `4000009000000359` | `routing_error`                   | yes       | The transaction could not be routed to the issuer.           |
+| `4000009000000367` | `duplicate_transaction`           | yes       | A duplicate transaction was detected.                        |
+| `4000009000000375` | `try_again_later`                 | yes       | The payment could not be processed. Try again later.         |
+| `4000009000000383` | `connection_error`                | yes       | Could not reach the payment provider. Please try again.      |
+| `4000009000000391` | `customer_unavailable`            | yes       | Customer could not be identified for the charge.             |
+| `4000000000000119` | `processing_error`                | yes       | An error occurred while processing the payment. Try again.   |
+| `4000009000000532` | `organization_not_activated`      | no        | Organization cannot accept payments.                         |
+| `4000009000000540` | `authorization_expired`           | no        | The authorization expired before capture.                    |
+| `4000009000000557` | `capture_method_not_supported`    | no        | The selected capture method is not supported.                |
+| `4000009000000565` | `charge_already_captured`         | no        | The payment was already captured.                            |
+| `4000009000000573` | `charge_already_refunded`         | no        | The payment was already refunded.                            |
+| `4000009000000581` | `partial_refund_not_supported`    | no        | This payment does not support partial refunds.               |
+| `4000009000000599` | `payment_intent_unexpected_state` | no        | The operation is not allowed in the payment's current state. |
+| `4000009000000607` | `refund_period_expired`           | no        | The refund window for this payment has expired.              |
+| `4000009000000615` | `refund_state_mismatch`           | no        | The refund state could not be reconciled.                    |
 
 ### When a scenario is not listed here
 
