@@ -82,7 +82,7 @@ fulfillment to it.
 ### White-label checkout
 
 The security boundary determines the design: card number and CVC are handled
-**in the browser**, by [Chargefy.js](https://docs.chargefy.io/api/chargefy-js).
+**in the browser**, by [Chargefy.js](https://docs.chargefy.io/api/sdks).
 Your server never sees the PAN.
 
 Immediate-payment sequence:
@@ -129,15 +129,15 @@ card collection happens in the browser with Chargefy.js. Do not invent these
 operations in MCP.
 
 With **Chargefy for Platforms**, an MCP connection for the platform's owning
-organization can query its child organizations. This does not authorize creating
+organization can query its connected organizations. This does not authorize creating
 their catalogs or links: the `organization` argument selects an already
 authorized scope; it does not replace the HTTP `Organization` header. A link
 created through MCP belongs to the scoped organization and has no platform origin.
 
-To sell through a child organization with platform branding, implement backend
-calls with the platform API key and the child's `Organization` header. In a
+To sell through a connected organization with platform branding, implement backend
+calls with the platform API key and that organization's ID in the `Organization` header. In a
 custom checkout, use the **platform's** publishable key in the browser and the
-child's setup intent `client_secret`, in the same environment. The browser does
+connected organization's setup intent `client_secret`, in the same environment. The browser does
 not send `Organization`. MCP does not accept platform API keys.
 
 Read the full guides before implementing:
@@ -441,7 +441,7 @@ operational stage that originally produced the error.
 | `4000000000000119` | `processing_error`                | yes       | An error occurred while processing the payment. Try again.   |
 | `4000009000000532` | `organization_not_activated`      | no        | Organization cannot accept payments.                         |
 | `4000009000000540` | `authorization_expired`           | no        | The authorization expired before capture.                    |
-| `4000009000000557` | `capture_method_not_supported`    | no        | The selected capture method is not supported.                |
+| `4000009000000557` | `capture_not_supported`           | no        | The requested capture option is not supported.               |
 | `4000009000000565` | `charge_already_captured`         | no        | The payment was already captured.                            |
 | `4000009000000573` | `charge_already_refunded`         | no        | The payment was already refunded.                            |
 | `4000009000000581` | `partial_refund_not_supported`    | no        | This payment does not support partial refunds.               |

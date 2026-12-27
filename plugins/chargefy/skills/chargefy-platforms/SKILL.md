@@ -49,13 +49,13 @@ and [resubmit registration](https://docs.chargefy.io/platforms/resolve-activatio
 
 ## Sell through the organization
 
-Example: a course platform onboards School A and sells its course for BRL 99.
-Create the Product and Price in School A, then a Checkout Session using the Price
-from that same account. In the backend, use the platform key and School A's
-`Organization` header. Do not reuse a Price from School B.
+Example: a management system onboards Company A and sells its product for BRL 99.
+Create the Product and Price in Company A, then a Checkout Session using the Price
+from that same account. In the backend, use the platform key and Company A's
+`Organization` header. Do not reuse a Price from Company B.
 
 - The platform origin and its configuration determine [branding and domain](https://docs.chargefy.io/platforms/branding-and-custom-domain); replacing a local image does not configure that origin.
-- A child organization's look is `branding_settings.appearance` on `POST /v1/organizations/{id}`: send all six keys (button and background colors as a catalog name, hex `#RRGGBB` or `null`) or `null` to inherit the platform's. Reads show only what was saved. See [brand and appearance](https://docs.chargefy.io/payments/brand-and-appearance).
+- A connected organization's look is `branding_settings.appearance` on `POST /v1/organizations/{id}`: send all six keys (button and background colors as a catalog name, hex `#RRGGBB` or `null`) or `null` to inherit the platform's. Reads show only what was saved. See [brand and appearance](https://docs.chargefy.io/payments/brand-and-appearance).
 - In a custom checkout, the browser uses the platform's publishable key and the `client_secret` issued in the correct scope, in the same environment. It sends neither `Organization` nor a secret key. Read the [white-label guide](https://docs.chargefy.io/payments/build-white-label-checkout).
 - Preserve the organization relationship in your database and event reconciliation. An ID received from the browser is not sufficient to authorize access to an account.
 - For reconciliation and platform fees, consult the public contract for the chosen flow. Do not infer bank settlement from an approved payment or invent arbitrary splits between recipients.
@@ -65,7 +65,7 @@ from that same account. In the backend, use the platform key and School A's
 MCP uses the organization, environments, and permissions authorized for the
 connection. Its `organization` argument neither replaces the HTTP header nor
 grants access to another account. A connection for the platform's owning
-organization can query children through the available operations; this does not
+organization can query connected organizations through the available operations; this does not
 authorize creating their catalogs. MCP does not accept platform API keys.
 See [usage](https://docs.chargefy.io/mcp/how-to-use) and
 [tools](https://docs.chargefy.io/mcp/tools).

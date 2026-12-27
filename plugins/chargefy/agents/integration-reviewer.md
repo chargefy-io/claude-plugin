@@ -75,7 +75,7 @@ não é um achado.
 **Contrato da API**
 
 - Lógica ramificando em `error.code`, nunca em `error.message`, que muda.
-- `X-Request-Id` registrado junto de status e código — é o que o suporte pede.
+- `Request-Id` registrado junto de status e código — é o que o suporte pede.
 - Valores monetários inteiros na menor unidade da moeda (centavos em `brl`), sem aritmética de ponto flutuante;
   sufixo `_amount` (menor unidade da moeda) não confundido com `_rate` (pontos-base).
 - Paginação por cursor com `starting_after`/`ending_before`, encerrando em
