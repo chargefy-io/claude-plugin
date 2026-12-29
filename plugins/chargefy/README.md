@@ -37,7 +37,7 @@ As fontes públicas ficam em `apps/docs/skill.md` e
 o publicador materializa todos os arquivos para distribuição independente.
 `pnpm claude-plugin:check` verifica essa paridade e a tabela gerada de sandbox.
 
-## Codex, Cursor e outros agentes
+## Codex, Grok Build e outros agentes
 
 O mesmo pacote de quatro skills é distribuído pela documentação, sem depender do plugin:
 
@@ -46,8 +46,8 @@ npx skills add https://docs.chargefy.io --skill chargefy
 ```
 
 O comando instala a configuração, conceitos e boas práticas. Troque `chargefy` pelo nome de outra skill da
-tabela para instalá-la. Selecione seu agente ou use `--agent codex`, `--agent cursor` ou
-`--agent claude-code`. Veja [Codar com agentes de IA](https://docs.chargefy.io/get-started/ai-agents).
+tabela para instalá-la. Selecione seu agente ou use `--agent codex`, `--agent grok` ou
+`--agent claude-code`. Veja [Skills da Chargefy](https://docs.chargefy.io/ai-agents/skills).
 
 ## Revisor de integração
 
